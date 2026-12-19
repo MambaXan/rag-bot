@@ -1,30 +1,68 @@
 import os
 import tempfile
+import time
+from collections import defaultdict, deque
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from dotenv import load_dotenv
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from chunking import extract_text, split_text
 from db import delete_source, save_chunks
 from embeddings import embed_texts
 from rag import ask
 
+load_dotenv()
+
+DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
+ALLOWED_ORIGINS = [
+    o.strip()
+    for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+    if o.strip()
+]
+
+RATE_LIMIT = 10  # requests per IP
+WINDOW = 60  # seconds
+hits: dict = defaultdict(deque)
+
 app = FastAPI(title="RAG Bot")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
+def check_rate_limit(request: Request) -> None:
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        ip = forwarded.split(",")[0].strip()
+    else:
+        ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    q = hits[ip]
+    while q and now - q[0] > WINDOW:
+        q.popleft()
+    if len(q) >= RATE_LIMIT:
+        raise HTTPException(429, "Too many requests. Try again in a minute.")
+    q.append(now)
+
+
 class Question(BaseModel):
-    question: str
+    question: str = Field(..., min_length=1, max_length=500)
+
+
+@app.get("/")
+def health():
+    return {"status": "ok", "demo": DEMO_MODE}
 
 
 @app.post("/upload")
 async def upload(file: UploadFile = File(...)):
+    if DEMO_MODE:
+        raise HTTPException(403, "Uploads are disabled in the demo")
     if not (file.filename or "").lower().endswith(".pdf"):
         raise HTTPException(400, "Only PDF files are supported")
 
@@ -47,7 +85,8 @@ async def upload(file: UploadFile = File(...)):
 
 
 @app.post("/ask")
-def ask_endpoint(body: Question):
+def ask_endpoint(body: Question, request: Request):
+    check_rate_limit(request)
     try:
         result = ask(body.question)
     except Exception as e:

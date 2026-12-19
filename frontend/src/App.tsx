@@ -3,6 +3,7 @@ import ReactMarkdown from "react-markdown";
 import "./App.css";
 
 const API = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
+const DEMO = import.meta.env.VITE_DEMO === "true";
 
 type Source = { content: string; source: string; similarity: number };
 type Message = { role: "user" | "bot"; text: string; sources?: Source[] };
@@ -68,10 +69,12 @@ export default function App() {
     <div className="app">
       <header className="header">
         <div className="title">Document Assistant</div>
-        <label className="upload">
-          Upload PDF
-          <input type="file" accept=".pdf" onChange={uploadFile} hidden />
-        </label>
+        {!DEMO && (
+          <label className="upload">
+            Upload PDF
+            <input type="file" accept=".pdf" onChange={uploadFile} hidden />
+          </label>
+        )}
       </header>
 
       {status && <div className={`status ${status.kind}`}>{status.text}</div>}
@@ -80,7 +83,11 @@ export default function App() {
         {messages.length === 0 && (
           <div className="empty">
             <h1>Ask your document</h1>
-            <p>Upload a PDF and ask anything. Answers come with sources from the file itself.</p>
+            <p>
+              {DEMO
+                ? "Ask about the demo document, a dental clinic FAQ. Try “What are your opening hours?”"
+                : "Upload a PDF and ask anything. Answers come with sources from the file itself."}
+            </p>
           </div>
         )}
 
