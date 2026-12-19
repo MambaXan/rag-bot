@@ -1,122 +1,107 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+import "./App.css";
+import ReactMarkdown from "react-markdown";
 
-function App() {
-  const [count, setCount] = useState(0)
+const API = "http://127.0.0.1:8000";
+
+type Source = { content: string; source: string; similarity: number };
+type Message = { role: "user" | "bot"; text: string; sources?: Source[] };
+
+export default function App() {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState("");
+
+  async function uploadFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setStatus("Загружаю...");
+    const form = new FormData();
+    form.append("file", file);
+    try {
+      const res = await fetch(`${API}/upload`, { method: "POST", body: form });
+      const data = await res.json();
+      setStatus(
+        res.ok
+          ? `✅ ${data.filename}: ${data.chunks} кусков`
+          : `❌ ${data.detail}`,
+      );
+    } catch {
+      setStatus("❌ Бэкенд недоступен");
+    }
+  }
+
+  async function send() {
+    const question = input.trim();
+    if (!question || loading) return;
+    setMessages((m) => [...m, { role: "user", text: question }]);
+    setInput("");
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMessages((m) => [
+          ...m,
+          { role: "bot", text: `Ошибка: ${data.detail}` },
+        ]);
+      } else {
+        setMessages((m) => [
+          ...m,
+          { role: "bot", text: data.answer, sources: data.sources },
+        ]);
+      }
+    } catch {
+      setMessages((m) => [
+        ...m,
+        { role: "bot", text: "Ошибка: бэкенд недоступен" },
+      ]);
+    }
+    setLoading(false);
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app">
+      <h1>RAG Bot</h1>
+      <label className="upload">
+        📄 Загрузить PDF
+        <input type="file" accept=".pdf" onChange={uploadFile} hidden />
+      </label>
+      <div className="status">{status}</div>
 
-      <div className="ticks"></div>
+      <div className="chat">
+        {messages.map((m, i) => (
+          <div key={i} className={`msg ${m.role}`}>
+            <ReactMarkdown>{m.text}</ReactMarkdown>
+            {m.sources && (
+              <details>
+                <summary>Источники</summary>
+                {m.sources.map((s, j) => (
+                  <p key={j} className="source">
+                    [{j + 1}] {s.content.slice(0, 200)}...
+                  </p>
+                ))}
+              </details>
+            )}
+          </div>
+        ))}
+        {loading && <div className="msg bot">Думаю...</div>}
+      </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <div className="input-row">
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && send()}
+          placeholder="Задай вопрос по документу"
+        />
+        <button onClick={send}>Отправить</button>
+      </div>
+    </div>
+  );
 }
-
-export default App

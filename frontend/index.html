@@ -11,3 +11,30 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
+
+
+
+
+
+<!-- create extension if not exists vector;
+
+create table chunks (
+  id bigserial primary key,
+  content text not null,
+  source text,
+  embedding vector(768)
+);
+
+create or replace function match_chunks(
+  query_embedding vector(768),
+  match_count int default 5
+)
+returns table (id bigint, content text, source text, similarity float)
+language sql stable
+as $$
+  select id, content, source,
+         1 - (embedding <=> query_embedding) as similarity
+  from chunks
+  order by embedding <=> query_embedding
+  limit match_count;
+$$; -->
