@@ -1,32 +1,124 @@
-# React + TypeScript + Vite
+# RAG Bot: Chat with Your Documents
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A full-stack AI assistant that answers questions about your PDF documents. Upload a file, ask in plain language, and get an answer with cited sources from the document itself. If the answer isn't in the document, the bot says so instead of making things up.
 
-Currently, two official plugins are available:
+![Demo screenshot](docs/screenshot.png)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Use cases
 
-## React Compiler
+- **Customer support:** answer client questions from a FAQ, price list or manual
+- **HR / recruiting:** query resumes and job descriptions
+- **Legal / contracts:** find payment terms, deadlines, obligations
+- **Internal knowledge base:** search company documentation in natural language
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## How it works
 
-## Expanding the Oxlint configuration
+1. **Upload:** the PDF is split into overlapping chunks (~700 characters).
+2. **Embed:** each chunk is converted into a 768-dimensional vector with Gemini embeddings.
+3. **Store:** vectors are saved in Supabase (Postgres + pgvector).
+4. **Retrieve:** the question is embedded and the closest chunks are found by cosine similarity.
+5. **Generate:** the top chunks and the question go to Gemini with strict instructions: answer only from the context, cite sources, reply in the user's language.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Tech stack
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+| Layer | Tools |
+|-------|-------|
+| Frontend | React, TypeScript, Vite |
+| Backend | Python, FastAPI |
+| Database | Supabase (PostgreSQL + pgvector) |
+| AI | Google Gemini (embeddings + generation) |
+
+## Features
+
+- PDF upload with automatic indexing
+- Semantic search (finds meaning, not just keywords)
+- Answers with numbered source citations
+- Multilingual: replies in the language of the question
+- Re-uploading a file replaces its old chunks (no duplicates)
+- Clear error messages in the UI
+
+## Run locally
+
+**Requirements:** Node.js 18+, Python 3.9+, a Supabase project, a Gemini API key.
+
+### 1. Database
+
+In the Supabase SQL Editor:
+
+```sql
+create extension if not exists vector;
+
+create table if not exists chunks (
+  id bigserial primary key,
+  content text not null,
+  source text,
+  embedding vector(768)
+);
+
+create or replace function match_chunks(
+  query_embedding vector(768),
+  match_count int default 5
+)
+returns table (id bigint, content text, source text, similarity float)
+language sql stable
+as $$
+  select id, content, source,
+         1 - (embedding <=> query_embedding) as similarity
+  from chunks
+  order by embedding <=> query_embedding
+  limit match_count;
+$$;
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+### 2. Backend
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Create `backend/.env`:
+
+```
+GEMINI_API_KEY=your_key
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_KEY=your_supabase_secret_key
+```
+
+```bash
+uvicorn main:app --reload
+```
+
+API docs: http://127.0.0.1:8000/docs
+
+### 3. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173
+
+## API
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/upload` | Upload a PDF (multipart form, field `file`) |
+| POST | `/ask` | Body: `{"question": "..."}`. Returns `answer` and `sources` |
+
+## Roadmap
+
+- [ ] Per-user document isolation
+- [ ] Streaming answers
+- [ ] Support for DOCX and TXT
+- [ ] Telegram bot version
+- [ ] Public demo deployment
+
+## Author
+
+**Marlen Istambaev**: full-stack developer (React, TypeScript, FastAPI, Supabase), open to remote work and freelance projects.
+[GitHub](https://github.com/MambaXan) · [Portfolio](https://marlen-portfolio.vercel.app)
