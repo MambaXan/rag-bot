@@ -1,31 +1,12 @@
 # RAG Bot: Chat with Your Documents
 
 **[Live demo](https://rag-bot-tan.vercel.app)** · FastAPI, React, Supabase pgvector, Gemini
-<<<<<<< HEAD
-=======
-
-> The demo runs on free tiers, so the first request after a pause can take up to a minute.
-
-An AI assistant that answers questions about your documents. Ask in plain language and get an answer with numbered citations from the document itself. If the answer isn't in the document, the bot says so instead of making things up.
->>>>>>> 24d5909 (Update README, add demo assets)
 
 > The demo runs on free tiers, so the first request after a pause can take up to a minute.
 
 An AI assistant that answers questions about your documents. Ask in plain language and get an answer with numbered citations from the document itself. If the answer isn't in the document, the bot says so instead of making things up.
 
-![Demo screenshot](docs/demo.gif)
-
-## Try the demo
-
-The public demo is loaded with a sample document: a FAQ of a fictional dental clinic. Try:
-
-- "What are your opening hours?"
-- "How much is a cleaning?"
-- "Can I pay in installments?"
-- "Do you treat children?"
-- Something unrelated, such as "What is the capital of France?", to see how it declines.
-
-Uploads are disabled in the public demo. To use your own PDFs, run it locally (see below).
+![Demo video](docs/demo.gif)
 
 ## Try the demo
 
