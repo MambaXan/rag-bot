@@ -31,7 +31,7 @@ def embed_texts(texts: list[str], task_type: str = "RETRIEVAL_DOCUMENT") -> list
         )
         for e in result.embeddings or []:
             if e.values is None:
-                raise ValueError("Gemini вернул пустой вектор")
+                raise ValueError("Gemini returned empty vector")
             vectors.append(_normalize(list(e.values)))
     return vectors
 

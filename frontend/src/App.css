@@ -312,3 +312,24 @@ body,
     max-width: 92%;
   }
 }
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.chip {
+  padding: 8px 14px;
+  border: 1px solid var(--ui-line);
+  border-radius: 980px;
+  background: var(--ui-bg);
+  color: var(--ui-link);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.chip:hover {
+  background: var(--ui-surface);
+}

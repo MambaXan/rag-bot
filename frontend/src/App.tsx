@@ -5,6 +5,12 @@ import "./App.css";
 const API = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 const DEMO = import.meta.env.VITE_DEMO === "true";
 
+const SUGGESTIONS = [
+  "What are your opening hours?",
+  "How much is a cleaning?",
+  "Can I pay in installments?",
+];
+
 type Source = { content: string; source: string; similarity: number };
 type Message = { role: "user" | "bot"; text: string; sources?: Source[] };
 type Status = { kind: "info" | "ok" | "error"; text: string };
@@ -41,8 +47,8 @@ export default function App() {
     el.value = "";
   }
 
-  async function send() {
-    const question = input.trim();
+  async function send(text?: string) {
+    const question = (text ?? input).trim();
     if (!question || loading) return;
     setMessages((m) => [...m, { role: "user", text: question }]);
     setInput("");
@@ -85,9 +91,18 @@ export default function App() {
             <h1>Ask your document</h1>
             <p>
               {DEMO
-                ? "Ask about the demo document, a dental clinic FAQ. Try “What are your opening hours?”"
+                ? "Ask about the demo document, a dental clinic FAQ. Try one of the questions below."
                 : "Upload a PDF and ask anything. Answers come with sources from the file itself."}
             </p>
+            {DEMO && (
+              <div className="chips">
+                {SUGGESTIONS.map((s) => (
+                  <button key={s} className="chip" onClick={() => send(s)}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -125,7 +140,7 @@ export default function App() {
             onKeyDown={(e) => e.key === "Enter" && send()}
             placeholder="Ask a question"
           />
-          <button onClick={send} disabled={!input.trim() || loading} aria-label="Send">
+          <button onClick={() => send()} disabled={!input.trim() || loading} aria-label="Send">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <path d="M8 13V3M8 3L3.5 7.5M8 3l4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
