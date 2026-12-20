@@ -66,7 +66,9 @@ def health():
         "demo": DEMO_MODE,
         "origins": ALLOWED_ORIGINS,
         "demo_raw": os.getenv("DEMO_MODE"),
-        "env_names": sorted(k for k in os.environ if "DEMO" in k.upper() or "ORIGIN" in k.upper()),
+        "env_names": sorted(
+            k for k in os.environ if "DEMO" in k.upper() or "ORIGIN" in k.upper()
+        ),
     }
 
 
