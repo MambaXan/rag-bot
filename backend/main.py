@@ -15,9 +15,13 @@ from rag import ask
 
 load_dotenv()
 
-DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
+def env_bool(name: str) -> bool:
+    return os.getenv(name, "").strip().strip("\"'").lower() in ("true", "1", "yes")
+
+
+DEMO_MODE = env_bool("DEMO_MODE")
 ALLOWED_ORIGINS = [
-    o.strip()
+    o.strip().strip("\"'").rstrip("/")
     for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
     if o.strip()
 ]
@@ -30,6 +34,7 @@ app = FastAPI(title="RAG Bot")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=r"https://rag-bot[a-z0-9-]*\.vercel\.app",
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -56,7 +61,7 @@ class Question(BaseModel):
 
 @app.get("/")
 def health():
-    return {"status": "ok", "demo": DEMO_MODE}
+    return {"status": "ok", "demo": DEMO_MODE, "origins": ALLOWED_ORIGINS}
 
 
 @app.post("/upload")
