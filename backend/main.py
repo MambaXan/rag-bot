@@ -15,8 +15,14 @@ from rag import ask
 
 load_dotenv()
 
-def env_bool(name: str) -> bool:
-    return os.getenv(name, "").strip().strip("\"'").lower() in ("true", "1", "yes")
+def env_bool(name: str, default: bool = False) -> bool:
+    value = os.getenv(name)
+    if value is None or not value.strip():
+        return default
+    return value.strip().strip("\"'").lower() in ("true", "1", "yes")
+
+
+DEMO_MODE = env_bool("DEMO_MODE", default=True)
 
 
 DEMO_MODE = env_bool("DEMO_MODE")
