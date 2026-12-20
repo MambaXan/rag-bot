@@ -61,7 +61,13 @@ class Question(BaseModel):
 
 @app.get("/")
 def health():
-    return {"status": "ok", "demo": DEMO_MODE, "origins": ALLOWED_ORIGINS}
+    return {
+        "status": "ok",
+        "demo": DEMO_MODE,
+        "origins": ALLOWED_ORIGINS,
+        "demo_raw": os.getenv("DEMO_MODE"),
+        "env_names": sorted(k for k in os.environ if "DEMO" in k.upper() or "ORIGIN" in k.upper()),
+    }
 
 
 @app.post("/upload")
