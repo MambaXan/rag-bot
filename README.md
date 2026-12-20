@@ -6,7 +6,7 @@
 
 An AI assistant that answers questions about your documents. Ask in plain language and get an answer with numbered citations from the document itself. If the answer isn't in the document, the bot says so instead of making things up.
 
-<img src="docs/demo.gif" width="100%" alt="Demo video">
+<img src="docs/demo.gif" width="760" alt="Demo video">
 
 ## Try the demo
 
