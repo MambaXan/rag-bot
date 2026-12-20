@@ -4,6 +4,7 @@ import "./App.css";
 
 const API = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 const DEMO = import.meta.env.VITE_DEMO === "true";
+const BOT_KEY = import.meta.env.VITE_BOT_KEY ?? "";
 
 const SUGGESTIONS = [
   "What are your opening hours?",
@@ -13,39 +14,16 @@ const SUGGESTIONS = [
 
 type Source = { content: string; source: string; similarity: number };
 type Message = { role: "user" | "bot"; text: string; sources?: Source[] };
-type Status = { kind: "info" | "ok" | "error"; text: string };
 
 export default function App() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<Status | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
-
-  async function uploadFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const el = e.target;
-    const file = el.files?.[0];
-    if (!file) return;
-    setStatus({ kind: "info", text: "Uploading and indexing..." });
-    const form = new FormData();
-    form.append("file", file);
-    try {
-      const res = await fetch(`${API}/upload`, { method: "POST", body: form });
-      const data = await res.json();
-      setStatus(
-        res.ok
-          ? { kind: "ok", text: `${data.filename} indexed (${data.chunks} chunks)` }
-          : { kind: "error", text: data.detail ?? "Upload failed" },
-      );
-    } catch {
-      setStatus({ kind: "error", text: "Server is unreachable" });
-    }
-    el.value = "";
-  }
 
   async function send(text?: string) {
     const question = (text ?? input).trim();
@@ -56,7 +34,7 @@ export default function App() {
     try {
       const res = await fetch(`${API}/ask`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Bot-Key": BOT_KEY },
         body: JSON.stringify({ question }),
       });
       const data = await res.json();
@@ -75,15 +53,7 @@ export default function App() {
     <div className="app">
       <header className="header">
         <div className="title">Document Assistant</div>
-        {!DEMO && (
-          <label className="upload">
-            Upload PDF
-            <input type="file" accept=".pdf" onChange={uploadFile} hidden />
-          </label>
-        )}
       </header>
-
-      {status && <div className={`status ${status.kind}`}>{status.text}</div>}
 
       <main className="chat">
         {messages.length === 0 && (
@@ -92,7 +62,7 @@ export default function App() {
             <p>
               {DEMO
                 ? "Ask about the demo document, a dental clinic FAQ. Try one of the questions below."
-                : "Upload a PDF and ask anything. Answers come with sources from the file itself."}
+                : "Ask a question. Answers come with sources from the documents."}
             </p>
             {DEMO && (
               <div className="chips">
