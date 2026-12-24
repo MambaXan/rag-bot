@@ -80,3 +80,20 @@ def search(query_embedding: list[float], tenant_id: str, k: int = 5) -> list[dic
         },
     ).execute()
     return list(res.data or [])  # type: ignore
+
+def get_tenant_by_server_key(server_key: str) -> Optional[dict[str, Any]]:
+    if not server_key:
+        return None
+    res = (
+        supabase.table("tenants")
+        .select("id, name, allowed_domains, is_active")
+        .eq("server_key", server_key)
+        .eq("is_active", True)
+        .limit(1)
+        .execute()
+    )
+    rows: list[Any] = list(res.data or [])
+    if not rows:
+        return None
+    first = rows[0]
+    return first if isinstance(first, dict) else None

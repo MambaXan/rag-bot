@@ -12,7 +12,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from chunking import extract_text, split_text
-from db import delete_source, get_tenant_by_key, is_origin_allowed, save_chunks
+from db import (
+    delete_source,
+    get_tenant_by_key,
+    get_tenant_by_server_key,
+    is_origin_allowed,
+    save_chunks,
+)
 from embeddings import embed_texts
 from rag import ask
 
@@ -28,7 +34,7 @@ hits: dict = defaultdict(deque)
 
 app = FastAPI(title="RAG Bot")
 
-# Access control is done per client (bot key + allowed domains), not by CORS.
+# Access control is done per client (keys + allowed domains), not by CORS.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -55,7 +61,14 @@ def check_rate_limit(request: Request, bucket_key: str) -> None:
 
 def tenant_from_key(
     x_bot_key: Optional[str] = Header(default=None, alias="X-Bot-Key"),
+    x_server_key: Optional[str] = Header(default=None, alias="X-Server-Key"),
 ) -> dict:
+    # Server-side clients (Telegram bot, automations) use the secret server key.
+    if x_server_key:
+        tenant = get_tenant_by_server_key(x_server_key)
+        if not tenant:
+            raise HTTPException(401, "Invalid server key")
+        return {**tenant, "via_server_key": True}
     tenant = get_tenant_by_key(x_bot_key or "")
     if not tenant:
         raise HTTPException(401, "Invalid or missing bot key")
@@ -63,6 +76,8 @@ def tenant_from_key(
 
 
 def require_tenant(request: Request, tenant: dict = Depends(tenant_from_key)) -> dict:
+    if tenant.get("via_server_key"):
+        return tenant
     if not is_origin_allowed(
         tenant, request.headers.get("origin"), request.headers.get("referer")
     ):
